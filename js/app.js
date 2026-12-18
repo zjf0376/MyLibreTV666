@@ -37,6 +37,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // 默认启用豆瓣功能
         localStorage.setItem('doubanEnabled', 'true');
+        localStorage.setItem('doubanDataSource', 'cmliussss-cdn-tencent');
+        localStorage.setItem('doubanImageProxyType', 'cmliussss-cdn-tencent');
 
         // 标记已初始化默认值
         localStorage.setItem('hasInitializedDefaults', 'true');
@@ -56,6 +58,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // 设置事件监听器
     setupEventListeners();
+
+    // 初始化豆瓣代理设置
+    initDoubanProxySettings();
 
     // 初始检查成人API选中状态
     setTimeout(checkAdultAPIsSelected, 100);
@@ -556,6 +561,48 @@ function setupEventListeners() {
             localStorage.setItem(PLAYER_CONFIG.adFilteringStorage, e.target.checked);
         });
     }
+}
+
+// 初始化豆瓣代理设置
+function initDoubanProxySettings() {
+    const settings = [
+        {
+            selectId: 'doubanDataSource',
+            inputId: 'doubanProxyUrl',
+            wrapId: 'doubanProxyUrlWrap',
+            storageKey: 'doubanDataSource',
+            urlKey: 'doubanProxyUrl',
+            defaultValue: 'cmliussss-cdn-tencent'
+        },
+        {
+            selectId: 'doubanImageProxyType',
+            inputId: 'doubanImageProxyUrl',
+            wrapId: 'doubanImageProxyUrlWrap',
+            storageKey: 'doubanImageProxyType',
+            urlKey: 'doubanImageProxyUrl',
+            defaultValue: 'cmliussss-cdn-tencent'
+        }
+    ];
+
+    settings.forEach(setting => {
+        const select = document.getElementById(setting.selectId);
+        const input = document.getElementById(setting.inputId);
+        const wrap = document.getElementById(setting.wrapId);
+        if (!select || !input || !wrap) return;
+
+        select.value = localStorage.getItem(setting.storageKey) || setting.defaultValue;
+        input.value = localStorage.getItem(setting.urlKey) || '';
+        wrap.classList.toggle('hidden', select.value !== 'custom');
+
+        select.addEventListener('change', function (e) {
+            localStorage.setItem(setting.storageKey, e.target.value);
+            wrap.classList.toggle('hidden', e.target.value !== 'custom');
+        });
+
+        input.addEventListener('input', function (e) {
+            localStorage.setItem(setting.urlKey, e.target.value.trim());
+        });
+    });
 }
 
 // 重置搜索区域
@@ -1303,6 +1350,10 @@ async function exportConfig() {
         'yellowFilterEnabled',
         'adFilteringEnabled',
         'doubanEnabled',
+        'doubanDataSource',
+        'doubanProxyUrl',
+        'doubanImageProxyType',
+        'doubanImageProxyUrl',
         'hasInitializedDefaults'
     ];
 
