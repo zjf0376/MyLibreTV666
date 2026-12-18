@@ -66,6 +66,7 @@ Pull Bot 会反复触发无效的 PR 和垃圾邮件，严重干扰项目维护�
 4. **⚠️ 重要：在"Settings" > "Environment Variables"中添加 `PASSWORD` 变量（必须设置）**
 5. 点击"Deploy"
 
+> Vercel 可能把本项目识别为 Express 应用。此时 `express.static()` 不会提供静态文件，CSS/JS/图片必须由 `public/` 目录对外提供。仓库已包含 `public/css`、`public/js`、`public/libs`、`public/image` 等兼容目录；修改根目录静态资源后，请同步复制到 `public/` 下，再重新部署。
 
 ### Docker
 ```
