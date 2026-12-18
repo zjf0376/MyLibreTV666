@@ -650,6 +650,50 @@ function getCustomApiInfo(customApiIndex) {
     return customAPIs[index];
 }
 
+// ===== 搜索结果相关性排序辅助函数 =====
+// 归一化文本：去除空格、标点（中英文冒号、括号等），转小写，用于宽松匹配
+function normalizeSearchText(text) {
+    return (text || '').toString()
+        .replace(/[\s\u3000]/g, '')
+        .replace(/[：:·・\-—_（）()\[\]【】《》<>"'"'`,，。.!！？?、~～/\\|]/g, '')
+        .toLowerCase();
+}
+
+// 把搜索词按空格/标点拆成关键词数组
+function tokenizeSearchQuery(query) {
+    return (query || '').toString()
+        .split(/[\s\u3000：:·・\-—_（）()\[\]【】《》<>,，。.!！？?、~～/\\|]+/)
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+}
+
+// 计算结果与搜索词的相关性分数（越高越相关）
+function getSearchRelevance(item, query) {
+    const name = normalizeSearchText(item.vod_name || '');
+    const q = normalizeSearchText(query);
+    if (!name || !q) return 0;
+
+    let score = 0;
+    // 片名与搜索词完全相等，最高优先
+    if (name === q) {
+        score += 1000;
+    } else if (name.startsWith(q)) {
+        // 片名以搜索词开头
+        score += 800;
+    } else if (name.includes(q)) {
+        // 片名包含完整搜索词
+        score += 600;
+    }
+
+    // 按关键词命中比例加分（应对"蜘蛛侠：崭新之日"这类带标点的完整片名）
+    const tokens = tokenizeSearchQuery(query).map(normalizeSearchText).filter(s => s.length > 0);
+    if (tokens.length > 0) {
+        const hit = tokens.filter(t => name.includes(t)).length;
+        score += (hit / tokens.length) * 300;
+    }
+    return score;
+}
+
 // 搜索功能 - 修改为支持多选API和多页结果
 async function search() {
     // 强化的密码保护校验 - 防止绕过
@@ -703,13 +747,24 @@ async function search() {
             }
         });
 
-        // 对搜索结果进行排序：按名称优先，名称相同时按接口源排序
+        // 为每条结果计算与搜索词的相关性分数
+        allResults.forEach(item => {
+            item._relevance = getSearchRelevance(item, query);
+        });
+
+        // 过滤掉与搜索词完全无关的结果（相关性为 0），避免无关内容淹没目标影片
+        // 例如搜索"蜘蛛侠"时，资源站会混入 NBA、综艺等模糊/最新内容
+        const relevantResults = allResults.filter(item => item._relevance > 0);
+        // 仅在存在相关结果时才过滤，避免某些源返回空相关时页面完全无内容
+        if (relevantResults.length > 0) {
+            allResults = relevantResults;
+        }
+
+        // 按相关性从高到低排序；相关性相同时按名称、来源排序
         allResults.sort((a, b) => {
-            // 首先按照视频名称排序
+            if (b._relevance !== a._relevance) return b._relevance - a._relevance;
             const nameCompare = (a.vod_name || '').localeCompare(b.vod_name || '');
             if (nameCompare !== 0) return nameCompare;
-            
-            // 如果名称相同，则按照来源排序
             return (a.source_name || '').localeCompare(b.source_name || '');
         });
 
