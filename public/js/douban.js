@@ -53,6 +53,116 @@ let doubanCurrentTag = '热门';
 let doubanPageStart = 0;
 const doubanPageSize = 16; // 一次显示的项目数量
 
+// 豆瓣代理配置
+function getDoubanDataProxyConfig() {
+    let proxyType = 'cmliussss-cdn-tencent';
+    let proxyUrl = '';
+    try {
+        proxyType = localStorage.getItem('doubanDataSource') || 'cmliussss-cdn-tencent';
+        proxyUrl = (localStorage.getItem('doubanProxyUrl') || '').trim();
+    } catch (e) {
+        console.warn('读取豆瓣数据代理配置失败：', e);
+    }
+    if (proxyType === 'custom' && !proxyUrl) {
+        return { proxyType: 'server', proxyUrl: '' };
+    }
+    return { proxyType, proxyUrl };
+}
+
+function getDoubanImageProxyConfig() {
+    let proxyType = 'cmliussss-cdn-tencent';
+    let proxyUrl = '';
+    try {
+        proxyType = localStorage.getItem('doubanImageProxyType') || 'cmliussss-cdn-tencent';
+        proxyUrl = (localStorage.getItem('doubanImageProxyUrl') || '').trim();
+    } catch (e) {
+        console.warn('读取豆瓣图片代理配置失败：', e);
+    }
+    if (proxyType === 'custom' && !proxyUrl) {
+        return { proxyType: 'server', proxyUrl: '' };
+    }
+    return { proxyType, proxyUrl };
+}
+
+function replaceDoubanDataHost(url, host) {
+    return url.replace(/^https:\/\/movie\.douban\.com\//, `https://${host}/`);
+}
+
+function appendProxyTarget(proxyBase, targetUrl) {
+    const base = proxyBase.trim();
+    if (!base) return targetUrl;
+    if (base.includes('{url}')) {
+        return base.replace(/\{url\}/g, encodeURIComponent(targetUrl));
+    }
+    return `${base}${encodeURIComponent(targetUrl)}`;
+}
+
+function buildAuthenticatedProxyUrl(targetUrl) {
+    const proxyUrl = `${PROXY_URL}${encodeURIComponent(targetUrl)}`;
+    let hash = '';
+    try {
+        hash = localStorage.getItem('proxyAuthHash') || '';
+    } catch (e) {
+        hash = '';
+    }
+    if (!hash && window.__ENV__ && window.__ENV__.PASSWORD) {
+        hash = window.__ENV__.PASSWORD;
+    }
+    if (!hash) return proxyUrl;
+    return `${proxyUrl}?auth=${encodeURIComponent(hash)}&t=${Date.now()}`;
+}
+
+function buildDoubanDataRequestUrl(originalUrl, config) {
+    let targetUrl = originalUrl;
+    if (config.proxyType === 'cmliussss-cdn-tencent') {
+        targetUrl = replaceDoubanDataHost(originalUrl, 'movie.douban.cmliussss.net');
+    } else if (config.proxyType === 'cmliussss-cdn-ali') {
+        targetUrl = replaceDoubanDataHost(originalUrl, 'movie.douban.cmliussss.com');
+    }
+
+    switch (config.proxyType) {
+        case 'server':
+        default:
+            return buildAuthenticatedProxyUrl(targetUrl);
+        case 'cmliussss-cdn-tencent':
+        case 'cmliussss-cdn-ali':
+            return targetUrl;
+        case 'cors-proxy-zwei':
+            return `https://ciao-cors.is-an.org/${encodeURIComponent(targetUrl)}`;
+        case 'cors-anywhere':
+            return `https://cors-anywhere.com/${encodeURIComponent(targetUrl)}`;
+        case 'custom':
+            return appendProxyTarget(config.proxyUrl, targetUrl);
+        case 'direct':
+            return targetUrl;
+    }
+}
+
+function buildDoubanImageUrl(originalUrl, config) {
+    if (!originalUrl) return originalUrl;
+
+    switch (config.proxyType) {
+        case 'server':
+            return buildAuthenticatedProxyUrl(originalUrl);
+        case 'cmliussss-cdn-tencent':
+            return originalUrl.replace(/img\d+\.doubanio\.com/g, 'img.doubanio.cmliussss.net');
+        case 'cmliussss-cdn-ali':
+            return originalUrl.replace(/img\d+\.doubanio\.com/g, 'img.doubanio.cmliussss.com');
+        case 'img3':
+            return originalUrl.replace(/img\d+\.doubanio\.com/g, 'img3.doubanio.com');
+        case 'custom':
+            return appendProxyTarget(config.proxyUrl, originalUrl);
+        case 'direct':
+        default:
+            return originalUrl;
+    }
+}
+
+function getDoubanImageFallbackUrl(originalUrl, config) {
+    const fallbackType = config.proxyType === 'server' ? 'direct' : 'server';
+    return buildDoubanImageUrl(originalUrl, { proxyType: fallbackType, proxyUrl: '' });
+}
+
 // 初始化豆瓣功能
 function initDouban() {
     // 设置豆瓣开关的初始状态
@@ -457,13 +567,11 @@ async function fetchDoubanData(url) {
     };
 
     try {
-        // 添加鉴权参数到代理URL
-        const proxiedUrl = await window.ProxyAuth?.addAuthToProxyUrl ? 
-            await window.ProxyAuth.addAuthToProxyUrl(PROXY_URL + encodeURIComponent(url)) :
-            PROXY_URL + encodeURIComponent(url);
-            
-        // 尝试直接访问（豆瓣API可能允许部分CORS请求）
-        const response = await fetch(proxiedUrl, fetchOptions);
+        // 根据用户配置的豆瓣数据代理生成请求地址
+        const dataProxyConfig = getDoubanDataProxyConfig();
+        const requestUrl = buildDoubanDataRequestUrl(url, dataProxyConfig);
+
+        const response = await fetch(requestUrl, fetchOptions);
         clearTimeout(timeoutId);
         
         if (!response.ok) {
@@ -472,7 +580,7 @@ async function fetchDoubanData(url) {
         
         return await response.json();
     } catch (err) {
-        console.error("豆瓣 API 请求失败（直接代理）：", err);
+        console.error("豆瓣 API 请求失败：", err);
         
         // 失败后尝试备用方法：作为备选
         const fallbackUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
@@ -528,19 +636,18 @@ function renderDoubanCards(data, container) {
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;');
             
-            // 处理图片URL
-            // 1. 直接使用豆瓣图片URL (添加no-referrer属性)
+            // 根据用户配置的图片代理生成主地址和备用地址
             const originalCoverUrl = item.cover;
-            
-            // 2. 也准备代理URL作为备选
-            const proxiedCoverUrl = PROXY_URL + encodeURIComponent(originalCoverUrl);
+            const imageProxyConfig = getDoubanImageProxyConfig();
+            const primaryCoverUrl = buildDoubanImageUrl(originalCoverUrl, imageProxyConfig);
+            const fallbackCoverUrl = getDoubanImageFallbackUrl(originalCoverUrl, imageProxyConfig);
             
             // 为不同设备优化卡片布局
             card.innerHTML = `
                 <div class="relative w-full aspect-[2/3] overflow-hidden cursor-pointer" onclick="fillAndSearchWithDouban('${safeTitle}')">
-                    <img src="${originalCoverUrl}" alt="${safeTitle}" 
+                    <img src="${primaryCoverUrl}" alt="${safeTitle}" 
                         class="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
-                        onerror="this.onerror=null; this.src='${proxiedCoverUrl}'; this.classList.add('object-contain');"
+                        onerror="this.onerror=null; this.src='${fallbackCoverUrl}'; this.classList.add('object-contain');"
                         loading="lazy" referrerpolicy="no-referrer">
                     <div class="absolute inset-0 bg-gradient-to-t from-black to-transparent opacity-60"></div>
                     <div class="absolute bottom-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded-sm">
