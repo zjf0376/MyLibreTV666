@@ -172,37 +172,37 @@
                 <!-- 豆瓣代理设置 -->
                 <div class="mt-3 pt-3 border-t border-[#222] space-y-4">
                     <div>
-                        <label for="doubanDataSource" class="block text-sm font-medium text-gray-400">豆瓣数据代理</label>
-                        <p class="text-xs text-gray-500 mt-1">获取豆瓣数据失败时更换代理方式</p>
-                        <select id="doubanDataSource" class="mt-2 w-full px-3 py-2 bg-[#222] border border-[#333] text-sm text-white rounded-lg focus:outline-none focus:border-pink-500 transition-colors">
-                            <option value="server">服务器代理（当前站点）</option>
-                            <option value="cmliussss-cdn-tencent">豆瓣 CDN By CMLiussss（腾讯云）</option>
-                            <option value="cmliussss-cdn-ali">豆瓣 CDN By CMLiussss（阿里云）</option>
+                        <label for="doubanDataSource" class="block text-xs font-medium text-gray-400">豆瓣数据代理</label>
+                        <p class="text-[11px] text-gray-500 mt-1">获取豆瓣数据失败时更换代理方式</p>
+                        <select id="doubanDataSource" class="mt-2 w-full px-2 py-1.5 bg-[#222] border border-[#333] text-xs text-white rounded-lg focus:outline-none focus:border-pink-500 transition-colors">
+                            <option value="server">服务器代理</option>
+                            <option value="cmliussss-cdn-tencent">豆瓣CDN（腾讯云）</option>
+                            <option value="cmliussss-cdn-ali">豆瓣CDN（阿里云）</option>
                             <option value="cors-proxy-zwei">Cors Proxy By Zwei</option>
                             <option value="cors-anywhere">CORS Anywhere</option>
-                            <option value="direct">直连（浏览器直接请求）</option>
+                            <option value="direct">直连</option>
                             <option value="custom">自定义代理</option>
                         </select>
                         <div id="doubanProxyUrlWrap" class="hidden mt-2">
-                            <input type="text" id="doubanProxyUrl" placeholder="https://example.com/?url=" class="w-full px-3 py-2 bg-[#222] border border-[#333] text-sm text-white placeholder-gray-600 rounded-lg focus:outline-none focus:border-pink-500 transition-colors">
-                            <p class="text-xs text-gray-500 mt-1">自定义地址后将拼接编码后的目标地址</p>
+                            <input type="text" id="doubanProxyUrl" placeholder="https://example.com/?url=" class="w-full px-2 py-1.5 bg-[#222] border border-[#333] text-xs text-white placeholder-gray-600 rounded-lg focus:outline-none focus:border-pink-500 transition-colors">
+                            <p class="text-[11px] text-gray-500 mt-1">自定义地址后将拼接编码后的目标地址</p>
                         </div>
                     </div>
 
                     <div>
-                        <label for="doubanImageProxyType" class="block text-sm font-medium text-gray-400">豆瓣图片代理</label>
-                        <p class="text-xs text-gray-500 mt-1">海报显示失败时更换图片代理</p>
-                        <select id="doubanImageProxyType" class="mt-2 w-full px-3 py-2 bg-[#222] border border-[#333] text-sm text-white rounded-lg focus:outline-none focus:border-pink-500 transition-colors">
-                            <option value="cmliussss-cdn-tencent">豆瓣 CDN By CMLiussss（腾讯云）</option>
-                            <option value="cmliussss-cdn-ali">豆瓣 CDN By CMLiussss（阿里云）</option>
-                            <option value="server">服务器代理（当前站点）</option>
-                            <option value="img3">豆瓣官方 img3 CDN</option>
-                            <option value="direct">直连（浏览器直接请求）</option>
+                        <label for="doubanImageProxyType" class="block text-xs font-medium text-gray-400">豆瓣图片代理</label>
+                        <p class="text-[11px] text-gray-500 mt-1">海报显示失败时更换图片代理</p>
+                        <select id="doubanImageProxyType" class="mt-2 w-full px-2 py-1.5 bg-[#222] border border-[#333] text-xs text-white rounded-lg focus:outline-none focus:border-pink-500 transition-colors">
+                            <option value="cmliussss-cdn-tencent">豆瓣CDN（腾讯云）</option>
+                            <option value="cmliussss-cdn-ali">豆瓣CDN（阿里云）</option>
+                            <option value="server">服务器代理</option>
+                            <option value="img3">豆瓣官方CDN</option>
+                            <option value="direct">直连</option>
                             <option value="custom">自定义代理</option>
                         </select>
                         <div id="doubanImageProxyUrlWrap" class="hidden mt-2">
-                            <input type="text" id="doubanImageProxyUrl" placeholder="https://example.com/?url=" class="w-full px-3 py-2 bg-[#222] border border-[#333] text-sm text-white placeholder-gray-600 rounded-lg focus:outline-none focus:border-pink-500 transition-colors">
-                            <p class="text-xs text-gray-500 mt-1">自定义地址后将拼接编码后的图片地址</p>
+                            <input type="text" id="doubanImageProxyUrl" placeholder="https://example.com/?url=" class="w-full px-2 py-1.5 bg-[#222] border border-[#333] text-xs text-white placeholder-gray-600 rounded-lg focus:outline-none focus:border-pink-500 transition-colors">
+                            <p class="text-[11px] text-gray-500 mt-1">自定义地址后将拼接编码后的图片地址</p>
                         </div>
                     </div>
                 </div>

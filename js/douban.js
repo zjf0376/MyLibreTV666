@@ -1,8 +1,12 @@
 // 豆瓣热门电影电视剧推荐功能
 
-// 豆瓣标签列表 - 修改为默认标签
-let defaultMovieTags = ['热门', '最新', '经典', '豆瓣高分', '冷门佳片', '华语', '欧美', '韩国', '日本', '动作', '喜剧', '日综', '爱情', '科幻', '悬疑', '恐怖', '治愈'];
+// 豆瓣标签列表 - 均已通过豆瓣 j/search_subjects 接口验证可返回数据
+// 类型标签（动作/喜剧/爱情/科幻/悬疑/恐怖）已被豆瓣官方下架，返回空数组，故移除
+let defaultMovieTags = ['热门', '最新', '经典', '豆瓣高分', '冷门佳片', '华语', '欧美', '韩国', '日本', '治愈', '日综'];
 let defaultTvTags = ['热门', '美剧', '英剧', '韩剧', '日剧', '国产剧', '港剧', '日本动画', '综艺', '纪录片'];
+
+// 豆瓣官方已下架的类型标签：请求会返回空数据，加载旧缓存时过滤掉
+const deprecatedDoubanTags = ['动作', '喜剧', '爱情', '科幻', '悬疑', '恐怖'];
 
 // 用户标签列表 - 存储用户实际使用的标签（包含保留的系统标签和用户添加的自定义标签）
 let movieTags = [];
@@ -15,16 +19,18 @@ function loadUserTags() {
         const savedMovieTags = localStorage.getItem('userMovieTags');
         const savedTvTags = localStorage.getItem('userTvTags');
         
-        // 如果本地存储中有标签数据，则使用它
+        // 如果本地存储中有标签数据，则使用它（过滤掉豆瓣已下架的失效标签）
         if (savedMovieTags) {
-            movieTags = JSON.parse(savedMovieTags);
+            movieTags = JSON.parse(savedMovieTags).filter(t => !deprecatedDoubanTags.includes(t));
+            if (movieTags.length === 0) movieTags = [...defaultMovieTags];
         } else {
             // 否则使用默认标签
             movieTags = [...defaultMovieTags];
         }
         
         if (savedTvTags) {
-            tvTags = JSON.parse(savedTvTags);
+            tvTags = JSON.parse(savedTvTags).filter(t => !deprecatedDoubanTags.includes(t));
+            if (tvTags.length === 0) tvTags = [...defaultTvTags];
         } else {
             // 否则使用默认标签
             tvTags = [...defaultTvTags];
